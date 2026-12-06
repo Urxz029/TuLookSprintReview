@@ -1,0 +1,430 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile, style identity, auth provider, and subscription plan",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "stylePersona": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "premium"]
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google", "password", "anonymous", "github", "apple", "microsoft", "email_link"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "avatar",
+        "stylePersona",
+        "location",
+        "plan",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GarmentItem": {
+      "title": "GarmentItem",
+      "description": "Clothing item stored in the user's digital wardrobe",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "type": {
+          "type": "string",
+          "enum": ["superior", "inferior", "abrigo", "calzado", "vestido", "accesorio"]
+        },
+        "typeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "colorFamily": {
+          "type": "string",
+          "enum": ["Blanco", "Negro", "Azul", "Beige", "Gris", "Marrón", "Verde", "Rojo", "Amarillo", "Rosa", "Multicolor"]
+        },
+        "colorHex": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 450000
+        },
+        "season": {
+          "type": "array"
+        },
+        "occasions": {
+          "type": "array"
+        },
+        "tags": {
+          "type": "array"
+        },
+        "timesWorn": {
+          "type": "number"
+        },
+        "lastWorn": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "material": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "type",
+        "typeName",
+        "colorFamily",
+        "colorHex",
+        "imageUrl",
+        "season",
+        "occasions",
+        "tags",
+        "timesWorn",
+        "favorite",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedOutfit": {
+      "title": "SavedOutfit",
+      "description": "Saved daily or custom outfit combination for an authenticated user",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "styleAdvice": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "colorTheory": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "urbanVibe": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "weather": {
+          "type": "string",
+          "enum": ["soleado", "templado", "fresco", "lluvioso", "frio"]
+        },
+        "score": {
+          "type": "number"
+        },
+        "itemNames": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "description",
+        "weather",
+        "score",
+        "itemNames",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Circular fashion community post (exchange, gift, or second-hand sale) with approximate zone coordinates and zero PII",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorAvatar": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "zoneLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["intercambio", "venta", "regalo"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 450000
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["como_nuevo", "excelente", "buen_estado", "vintage"]
+        },
+        "price": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "tags": {
+          "type": "array"
+        },
+        "likesCount": {
+          "type": "number"
+        },
+        "commentsCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "authorName",
+        "authorAvatar",
+        "zoneLabel",
+        "lat",
+        "lng",
+        "type",
+        "title",
+        "description",
+        "imageUrl",
+        "size",
+        "condition",
+        "price",
+        "tags",
+        "likesCount",
+        "commentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "Public message on a circular fashion listing to coordinate exchange, gift pickup, or sale",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "authorAvatar": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "postId",
+        "authorId",
+        "authorName",
+        "authorAvatar",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Authenticated user profile document (owner-only read/write for strict PII protection)"
+    },
+    "/users/{userId}/wardrobe/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/GarmentItem"
+      },
+      "description": "User's personal registered clothing items synchronized across sessions"
+    },
+    "/users/{userId}/savedOutfits/{outfitId}": {
+      "schema": {
+        "$ref": "#/entities/SavedOutfit"
+      },
+      "description": "User's saved looks generated by AI or custom curated"
+    },
+    "/communityPosts/{postId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityPost"
+      },
+      "description": "Circular fashion community listings with approximate zone coordinates for radius discovery"
+    },
+    "/communityPosts/{postId}/comments/{commentId}": {
+      "schema": {
+        "$ref": "#/entities/CommunityComment"
+      },
+      "description": "Conversation messages on a circular fashion listing"
+    }
+  }
+}

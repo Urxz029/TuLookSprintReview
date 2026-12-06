@@ -1,0 +1,6 @@
+{
+  "name": "Tu Look",
+  "description": "Armario digital inteligente con escaneo de prendas, categorización por tipo y color, sugerencias automáticas de outfit según el clima local y frase motivacional diaria.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

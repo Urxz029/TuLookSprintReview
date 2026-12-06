@@ -1,0 +1,287 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAllowedAuth() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider in ['password', 'anonymous', 'github.com', 'apple.com', 'microsoft.com', 'emailLink']
+      );
+    }
+
+    function isOwner(userId) {
+      return isAllowedAuth() && request.auth.uid == userId;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 60));
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'avatar', 'stylePersona', 'location', 'plan', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'avatar', 'stylePersona', 'location', 'plan', 'authProvider', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && data.avatar is string && data.avatar.size() <= 1000
+        && data.stylePersona is string && data.stylePersona.size() >= 1 && data.stylePersona.size() <= 120
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.plan in ['free', 'premium']
+        && (!('authProvider' in data) || data.authProvider in ['google', 'password', 'anonymous', 'github', 'apple', 'microsoft', 'email_link'])
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGarmentItem(data, userId, itemId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'type', 'typeName', 'colorFamily', 'colorHex', 'imageUrl', 'season', 'occasions', 'tags', 'timesWorn', 'favorite', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'type', 'typeName', 'colorFamily', 'colorHex', 'brand', 'imageUrl', 'season', 'occasions', 'tags', 'timesWorn', 'lastWorn', 'favorite', 'material', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == itemId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.type in ['superior', 'inferior', 'abrigo', 'calzado', 'vestido', 'accesorio']
+        && data.typeName is string && data.typeName.size() >= 1 && data.typeName.size() <= 100
+        && data.colorFamily in ['Blanco', 'Negro', 'Azul', 'Beige', 'Gris', 'Marrón', 'Verde', 'Rojo', 'Amarillo', 'Rosa', 'Multicolor']
+        && data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 32
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 450000
+        && isBoundedStringList(data.season, 4)
+        && isBoundedStringList(data.occasions, 6)
+        && isBoundedStringList(data.tags, 15)
+        && data.timesWorn is number && data.timesWorn >= 0 && data.timesWorn <= 100000
+        && data.favorite is bool
+        && (!('brand' in data) || (data.brand is string && data.brand.size() <= 100))
+        && (!('lastWorn' in data) || (data.lastWorn is string && data.lastWorn.size() <= 60))
+        && (!('material' in data) || (data.material is string && data.material.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedOutfit(data, userId, outfitId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'description', 'weather', 'score', 'itemNames', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'description', 'styleAdvice', 'colorTheory', 'urbanVibe', 'weather', 'score', 'itemNames', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == outfitId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 500
+        && (!('styleAdvice' in data) || (data.styleAdvice is string && data.styleAdvice.size() <= 500))
+        && (!('colorTheory' in data) || (data.colorTheory is string && data.colorTheory.size() <= 500))
+        && (!('urbanVibe' in data) || (data.urbanVibe is string && data.urbanVibe.size() <= 140))
+        && data.weather in ['soleado', 'templado', 'fresco', 'lluvioso', 'frio']
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && isBoundedStringList(data.itemNames, 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityPost(data, postId) {
+      return data.keys().hasAll(['id', 'authorId', 'authorName', 'authorAvatar', 'zoneLabel', 'lat', 'lng', 'type', 'title', 'description', 'imageUrl', 'size', 'condition', 'price', 'tags', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'authorId', 'authorName', 'authorAvatar', 'zoneLabel', 'lat', 'lng', 'type', 'title', 'description', 'imageUrl', 'size', 'condition', 'price', 'tags', 'likesCount', 'commentsCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == postId
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.authorAvatar is string && data.authorAvatar.size() <= 1000
+        && data.zoneLabel is string && data.zoneLabel.size() >= 1 && data.zoneLabel.size() <= 120
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.type in ['intercambio', 'venta', 'regalo']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 800
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 450000
+        && data.size is string && data.size.size() >= 1 && data.size.size() <= 60
+        && data.condition in ['como_nuevo', 'excelente', 'buen_estado', 'vintage']
+        && data.price is string && data.price.size() <= 100
+        && isBoundedStringList(data.tags, 8)
+        && data.likesCount is number && data.likesCount >= 0 && data.likesCount <= 1000000
+        && data.commentsCount is number && data.commentsCount >= 0 && data.commentsCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityComment(data, postId, commentId) {
+      return data.keys().hasAll(['id', 'postId', 'authorId', 'authorName', 'authorAvatar', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'postId', 'authorId', 'authorName', 'authorAvatar', 'text', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == commentId
+        && isValidId(data.postId)
+        && data.postId == postId
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.authorAvatar is string && data.authorAvatar.size() <= 1000
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (PII Strictly Owner-Only) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'avatar', 'stylePersona', 'location', 'plan', 'authProvider', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // --- Subcollection: /users/{userId}/wardrobe/{itemId} ---
+      match /wardrobe/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidGarmentItem(incoming(), userId, itemId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidGarmentItem(incoming(), userId, itemId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['favorite', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['timesWorn', 'lastWorn', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'typeName', 'colorFamily', 'colorHex', 'brand', 'season', 'occasions', 'tags', 'material', 'updatedAt'])
+          );
+
+        allow delete: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      // --- Subcollection: /users/{userId}/savedOutfits/{outfitId} ---
+      match /savedOutfits/{outfitId} {
+        allow get: if isValidId(userId) && isValidId(outfitId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(outfitId)
+          && isOwner(userId)
+          && isValidSavedOutfit(incoming(), userId, outfitId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(outfitId)
+          && isOwner(userId)
+          && isValidSavedOutfit(incoming(), userId, outfitId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'styleAdvice', 'colorTheory', 'urbanVibe', 'updatedAt']);
+
+        allow delete: if isValidId(userId)
+          && isValidId(outfitId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+
+    // --- Collection: /communityPosts/{postId} (Public Circular Fashion Listings, Zero PII) ---
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn() && existing().type in ['intercambio', 'venta', 'regalo'];
+      allow list: if isSignedIn() && existing().type in ['intercambio', 'venta', 'regalo'] && existing().lat is number && existing().lng is number;
+
+      allow create: if isValidId(postId)
+        && isAllowedAuth()
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().commentsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(postId)
+        && isAllowedAuth()
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Owner updates listing metadata
+          (request.auth.uid == existing().authorId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'price', 'size', 'type', 'zoneLabel', 'lat', 'lng', 'updatedAt'])) ||
+          // Action: Community like/unlike (+1 or -1)
+          ((incoming().likesCount == existing().likesCount + 1 || incoming().likesCount == existing().likesCount - 1)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])) ||
+          // Action: Comment counter increment
+          (incoming().commentsCount == existing().commentsCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(postId) && isOwner(existing().authorId);
+
+      // --- Subcollection: /communityPosts/{postId}/comments/{commentId} ---
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId) && isSignedIn();
+        allow list: if isSignedIn() && existing().postId == postId;
+
+        allow create: if isValidId(postId)
+          && isValidId(commentId)
+          && isAllowedAuth()
+          && isValidCommunityComment(incoming(), postId, commentId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/communityPosts/$(postId));
+
+        allow update: if false;
+
+        allow delete: if isValidId(postId)
+          && isValidId(commentId)
+          && isOwner(existing().authorId);
+      }
+    }
+  }
+}
